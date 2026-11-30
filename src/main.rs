@@ -3,7 +3,7 @@ mod tokenizer;
 pub mod utils;
 pub mod backend;
 pub mod inference;
-mod api;
+
 
 use clap::Parser;
 use colored::Colorize;

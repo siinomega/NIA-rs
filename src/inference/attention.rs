@@ -20,7 +20,6 @@ impl AttentionKernels {
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("src")
             .join("backend")
-            .join("cuda")
             .join("kernels")
             .join("rope.cu");
 

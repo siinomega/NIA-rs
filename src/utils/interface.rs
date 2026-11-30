@@ -18,6 +18,18 @@ fn label(text: &str, width: usize) -> String {
     format!("{styled}{}", " ".repeat(padding))
 }
 
+pub fn print_version() {
+    println!("{}", BANNER);
+
+    let label_width = 7;
+    let value_width = 32;
+
+    println!("┌{}┐", "─".repeat(label_width + value_width + 5));
+    println!("│ {} │ {} │", format!("{:<label_width$}", "Author").purple().bold(), format!("{:<value_width$}", "sin.omega").bold());
+    println!("│ {} │ {} │", format!("{:<label_width$}", "Version").purple().bold(), format!("{:<value_width$}", "v-0.01").bold());
+    println!("└{}┘", "─".repeat(label_width + value_width + 5));
+}
+
 pub fn print_menu(path: &str) {
     println!("{}", BANNER);
 

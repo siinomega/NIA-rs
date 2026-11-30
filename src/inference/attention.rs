@@ -1,5 +1,4 @@
 use std::{io::{self, Error, ErrorKind}, sync::Arc, };
-use std::path::Path;
 use cudarc::{driver::{CudaContext, CudaFunction, CudaModule, CudaSlice, CudaStream, LaunchConfig, PushKernelArg, }, nvrtc::compile_ptx, };
 use crate::backend::kernels::{rms_norm_gpu, Kernels};
 use crate::backend::load_data::{GpuTensor, TensorStore};
@@ -17,13 +16,7 @@ pub struct AttentionKernels {
 
 impl AttentionKernels {
     pub fn load(context: &Arc<CudaContext>) -> io::Result<Self> {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("src")
-            .join("backend")
-            .join("kernels")
-            .join("rope.cu");
-
-        let src = std::fs::read_to_string(path)?;
+        let src = include_str!("../backend/kernels/rope.cu");
 
         let ptx = compile_ptx(src)
             .map_err(|e| Error::other(format!("Compilation CUDA échouée : {e}")))?;

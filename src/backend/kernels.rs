@@ -1,5 +1,4 @@
-use std::{fs, io::{self, Error, ErrorKind}, sync::Arc};
-use std::path::Path;
+use std::{io::{self, Error, ErrorKind}, sync::Arc};
 use cudarc::{driver::{CudaContext, CudaFunction, CudaModule, CudaSlice, CudaStream, LaunchConfig, PushKernelArg}, nvrtc::compile_ptx};
 
 const CUDA_SOURCE: &str = r#"
@@ -65,34 +64,13 @@ impl Kernels {
         let ptx = compile_ptx(CUDA_SOURCE)
             .map_err(|e| Error::other(format!("Compilation CUDA échouée : {e}")))?;
 
-        let gemv_path = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("src")
-            .join("backend")
-            .join("kernels")
-            .join("gemv.cu");
+        let gemv_source = include_str!("kernels/gemv.cu");
+        let norm_source = include_str!("kernels/norm.cu");
 
-        let gemv_source = fs::read_to_string(&gemv_path)
-            .map_err(|e| Error::other(format!(
-                "Lecture de norm.cu échouée ({}): {e}",
-                gemv_path.display()
-            )))?;
-
-        let norm_path = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("src")
-            .join("backend")
-            .join("kernels")
-            .join("norm.cu");
-
-        let norm_source = fs::read_to_string(&norm_path)
-            .map_err(|e| Error::other(format!(
-                "Lecture de norm.cu échouée ({}): {e}",
-                norm_path.display()
-            )))?;
-
-        let ptx_gemv = compile_ptx(&gemv_source)
+        let ptx_gemv = compile_ptx(gemv_source)
             .map_err(|e| Error::other(format!("Compilation de gemv.cu échouée : {e}")))?;
 
-        let ptx_norm = compile_ptx(&norm_source)
+        let ptx_norm = compile_ptx(norm_source)
             .map_err(|e| Error::other(format!("Compilation de norm.cu échouée : {e}")))?;
 
         let module = context

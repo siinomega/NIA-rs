@@ -3,6 +3,8 @@ name = "NIA-rs"
 version = "0.1.0"
 edition = "2024"
 
+# I tried using as few crates as possible for this project
+
 [dependencies]
 clap = { version = "4.6.6", features = ["derive"] }
 colored = "3.1.1"
@@ -11,11 +13,7 @@ ctrlc = "3.5.2"
 ndarray = "0.17.2"
 cudarc = { version = "0.19.10", default-features = false, features = ["std", "driver", "cublas", "dynamic-loading", "cuda-version-from-build-system","nvrtc"] }
 
-# api crates (à faire en python pourquoi pas)
-
-axum = "0.8.9"
-tokio = { version = "1.54.1", features = ["full"] }
-serde = { version = "1.0.229", features = ["derive"] }
+# I will eventually use more crates for the OpenAI compatible API that I'll push soon with this engine
 
 [profile.release]
 opt-level = 3

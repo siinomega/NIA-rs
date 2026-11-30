@@ -1,4 +1,3 @@
-
 mod gguf;
 mod tokenizer;
 pub mod utils;
@@ -119,7 +118,7 @@ fn main() -> io::Result<()> {
     }
 
     if args.version {
-        println!("{}", BANNER);
+        print_version()
     }
 
     if args.list_tensors {

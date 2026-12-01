@@ -80,7 +80,7 @@ impl TensorStore {
 
     pub fn get(&self, name: &str) -> io::Result<&GpuTensor> {
         let key = if name == "output.weight" && !self.tensors.contains_key(name) { "token_embd.weight" } else { name };
-        self.tensors.get(key).ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, format!("Tensor introuvable: {name}")))
+        self.tensors.get(key).ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, format!("Tensor not found: {name}")))
     }
 
     pub fn get_optional(&self, name: &str) -> Option<&GpuTensor> {
@@ -119,14 +119,14 @@ impl GpuTensor {
     pub fn as_f32(&self) -> io::Result<&CudaSlice<f32>> {
         match &self.data {
             GpuData::F32(d) => Ok(d),
-            _ => Err(io::Error::new(io::ErrorKind::InvalidData, "Tenseur f32 attendu")),
+            _ => Err(io::Error::new(io::ErrorKind::InvalidData, "Expected an f32 tensor")),
         }
     }
 
     pub fn dot(&self, x: &CudaSlice<f32>, rows: usize, stream: &Arc<CudaStream>, blas: &CudaBlas, kernels: &Kernels) -> io::Result<CudaSlice<f32>> {
         let cols = x.len();
         if rows == 0 || cols == 0 || rows.checked_mul(cols) != Some(self.len()) {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "Dimensions matvec invalides"));
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "Invalid matvec dimensions"));
         }
         match &self.data {
             GpuData::Q8_0 { qs, d } => gemv_q8_0(qs, d, x, rows, cols, stream, kernels),

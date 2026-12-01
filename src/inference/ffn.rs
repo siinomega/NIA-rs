@@ -24,7 +24,7 @@ impl<'a> FFN<'a> {
         let w_down = tensors.get(&format!("blk.{layer}.ffn_down.weight"))?;
 
         if w_gate.len() != feed_forward_length * embedding_length || w_up.len() != feed_forward_length * embedding_length || w_down.len() != embedding_length * feed_forward_length {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, "Dimensions FFN invalides"));
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "Invalid FFN dimensions"));
         }
 
         Ok(Self { w_gate, w_up, w_down })
@@ -33,11 +33,11 @@ impl<'a> FFN<'a> {
     pub fn forward(&self, x: &CudaSlice<f32>, stream: &Arc<CudaStream>, blas: &CudaBlas, ops: &Kernels) -> io::Result<CudaSlice<f32>> {
         let embedding_length = x.len();
         if embedding_length == 0 || self.w_gate.len() % embedding_length != 0 {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, "Dimensions FFN invalides"));
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "Invalid FFN dimensions"));
         }
         let feed_forward_length = self.w_gate.len() / embedding_length;
         if self.w_up.len() != self.w_gate.len() || self.w_down.len() != embedding_length * feed_forward_length {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, "Dimensions FFN incompatibles"));
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "Incompatible FFN dimensions"));
         }
 
         let mut hidden = self.w_gate.dot(x, feed_forward_length, stream, blas, ops)?;

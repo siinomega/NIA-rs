@@ -33,7 +33,7 @@ impl Embedding {
 
 pub fn rms_norm(config: &ModelConfig, stream: &Arc<CudaStream>, x: &CudaSlice<f32>, weight: &GpuTensor, ops: &Kernels) -> io::Result<CudaSlice<f32>> {
     if x.is_empty() || x.len() != weight.len() {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "Dimensions RMSNorm invalides"));
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "Invalid RMSNorm dimensions"));
     }
 
     rms_norm_gpu(x, weight.as_f32()?, config.norm.rms_epsilon, stream, ops)

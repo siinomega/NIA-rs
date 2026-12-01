@@ -19,27 +19,27 @@ impl AttentionKernels {
         let src = include_str!("../backend/kernels/rope.cu");
 
         let ptx = compile_ptx(src)
-            .map_err(|e| Error::other(format!("Compilation CUDA échouée : {e}")))?;
+            .map_err(|e| Error::other(format!("CUDA compilation failed: {e}")))?;
 
         let module = context
             .load_module(ptx)
-            .map_err(|e| Error::other(format!("Chargement du module CUDA échoué : {e}")))?;
+            .map_err(|e| Error::other(format!("Failed to load CUDA module: {e}")))?;
 
         let add_bias = module
             .load_function("add_bias_kernel")
-            .map_err(|e| Error::other(format!("Kernel add_bias introuvable : {e}")))?;
+            .map_err(|e| Error::other(format!("Kernel add_bias not found: {e}")))?;
 
         let rope = module
             .load_function("rope_kernel")
-            .map_err(|e| Error::other(format!("Kernel RoPE introuvable : {e}")))?;
+            .map_err(|e| Error::other(format!("Kernel RoPE not found: {e}")))?;
 
         let cache_append = module
             .load_function("cache_append_kernel")
-            .map_err(|e| Error::other(format!("Kernel cache_append introuvable : {e}")))?;
+            .map_err(|e| Error::other(format!("Kernel cache_append not found: {e}")))?;
 
         let attention = module
             .load_function("attention_kernel")
-            .map_err(|e| Error::other(format!("Kernel attention introuvable : {e}")))?;
+            .map_err(|e| Error::other(format!("Kernel attention not found: {e}")))?;
 
         Ok(Self {
             _module: module,
@@ -56,20 +56,20 @@ fn check_i32(value: usize, name: &str) -> io::Result<i32> {
     i32::try_from(value).map_err(|_| {
         Error::new(
             ErrorKind::InvalidInput,
-            format!("{name} dépasse la limite i32"),
+            format!("{name} exceeds the i32 limit"),
         )
     })
 }
 
 fn launch_config(n: usize) -> io::Result<LaunchConfig> {
     let n = u32::try_from(n).map_err(|_| {
-        Error::new(ErrorKind::InvalidInput, "Taille de kernel trop grande")
+        Error::new(ErrorKind::InvalidInput, "Kernel size too large")
     })?;
 
     if n == 0 {
         return Err(Error::new(
             ErrorKind::InvalidInput,
-            "Impossible de lancer un kernel avec zéro élément",
+            "Cannot launch a kernel with zero elements",
         ));
     }
 
@@ -81,11 +81,11 @@ pub fn add_bias_gpu(output: &mut CudaSlice<f32>, bias: &CudaSlice<f32>,stream: &
     if output.len() != bias.len() {
         return Err(Error::new(
             ErrorKind::InvalidData,
-            "Les dimensions du biais ne correspondent pas à la sortie",
+            "Bias dimensions do not match the output",
         ));
     }
 
-    let n = check_i32(output.len(), "Taille du biais")?;
+    let n = check_i32(output.len(), "Bias size")?;
     let cfg = launch_config(output.len())?;
 
     let mut builder = stream.launch_builder(kernel);
@@ -95,7 +95,7 @@ pub fn add_bias_gpu(output: &mut CudaSlice<f32>, bias: &CudaSlice<f32>,stream: &
     builder.arg(&n);
 
     unsafe { builder.launch(cfg) }
-        .map_err(|e| Error::other(format!("Échec du kernel add_bias : {e}")))?;
+        .map_err(|e| Error::other(format!("add_bias kernel failed: {e}")))?;
 
     Ok(())
 }
@@ -125,13 +125,13 @@ impl<'a> QKV<'a> {
         let prefix = format!("blk.{layer}.attn_");
 
         let q = tensors.get(&format!("{prefix}q.weight"))
-            .map_err(|e| Error::other(format!("Poids Q introuvables : {e}")))?;
+            .map_err(|e| Error::other(format!("Q weights not found: {e}")))?;
 
         let k = tensors.get(&format!("{prefix}k.weight"))
-            .map_err(|e| Error::other(format!("Poids k introuvables : {e}")))?;
+            .map_err(|e| Error::other(format!("k weights not found: {e}")))?;
 
         let v = tensors.get(&format!("{prefix}v.weight"))
-            .map_err(|e| Error::other(format!("Poids v introuvables : {e}")))?;
+            .map_err(|e| Error::other(format!("v weights not found: {e}")))?;
 
         let head_count = config.attention.head_count;
         let head_count_kv = config.attention.head_count_kv;
@@ -140,14 +140,14 @@ impl<'a> QKV<'a> {
         if head_count == 0 || head_count_kv == 0 || embedding_length == 0 {
             return Err(Error::new(
                 ErrorKind::InvalidData,
-                "Dimensions d'attention invalides",
+                "Invalid attention dimensions",
             ));
         }
 
         if head_count % head_count_kv != 0 {
             return Err(Error::new(
                 ErrorKind::InvalidData,
-                "head_count doit être divisible par head_count_kv",
+                "head_count must be divisible by head_count_kv",
             ));
         }
 
@@ -158,13 +158,13 @@ impl<'a> QKV<'a> {
                 .checked_mul(embedding_length)
                 .filter(|&n| n > 0)
                 .ok_or_else(|| {
-                    Error::new(ErrorKind::InvalidData, "Dimensions Q invalides")
+                    Error::new(ErrorKind::InvalidData, "Invalid Q dimensions")
                 })?;
 
             if q.len() % denominator != 0 {
                 return Err(Error::new(
                     ErrorKind::InvalidData,
-                    "Impossible de déduire head_dim à partir des poids Q",
+                    "Cannot infer head_dim from Q weights",
                 ));
             }
 
@@ -172,16 +172,16 @@ impl<'a> QKV<'a> {
         };
 
         if head_dim == 0 {
-            return Err(Error::new(ErrorKind::InvalidData, "head_dim vaut zéro"));
+            return Err(Error::new(ErrorKind::InvalidData, "head_dim is zero"));
         }
 
         let q_rows = head_count
             .checked_mul(head_dim)
-            .ok_or_else(|| Error::new(ErrorKind::InvalidData, "Dimensions Q trop grandes"))?;
+            .ok_or_else(|| Error::new(ErrorKind::InvalidData, "Q dimensions too large"))?;
 
         let kv_rows = head_count_kv
             .checked_mul(head_dim)
-            .ok_or_else(|| Error::new(ErrorKind::InvalidData, "Dimensions K/V trop grandes"))?;
+            .ok_or_else(|| Error::new(ErrorKind::InvalidData, "K/V dimensions too large"))?;
 
         if q.len() != q_rows * embedding_length
             || k.len() != kv_rows * embedding_length
@@ -190,7 +190,7 @@ impl<'a> QKV<'a> {
             return Err(Error::new(
                 ErrorKind::InvalidData,
                 format!(
-                    "Dimensions Q/K/V incohérentes : Q={}, K={}, V={}, embedding={}, heads={}, kv_heads={}, head_dim={}",
+                    "Inconsistent Q/K/V dimensions: Q={}, K={}, V={}, embedding={}, heads={}, kv_heads={}, head_dim={}",
                     q.len(),
                     k.len(),
                     v.len(),
@@ -209,19 +209,19 @@ impl<'a> QKV<'a> {
 
         if let Some(bias) = q_bias {
             if bias.len() != q_rows {
-                return Err(Error::new(ErrorKind::InvalidData, "Taille de Q bias invalide"));
+                return Err(Error::new(ErrorKind::InvalidData, "Invalid Q bias size"));
             }
         }
 
         if let Some(bias) = k_bias {
             if bias.len() != kv_rows {
-                return Err(Error::new(ErrorKind::InvalidData, "Taille de K bias invalide"));
+                return Err(Error::new(ErrorKind::InvalidData, "Invalid K bias size"));
             }
         }
 
         if let Some(bias) = v_bias {
             if bias.len() != kv_rows {
-                return Err(Error::new(ErrorKind::InvalidData, "Taille de V bias invalide"));
+                return Err(Error::new(ErrorKind::InvalidData, "Invalid V bias size"));
             }
         }
 
@@ -230,7 +230,7 @@ impl<'a> QKV<'a> {
 
         for norm in [q_norm, k_norm].into_iter().flatten() {
             if norm.len() != head_dim {
-                return Err(Error::new(ErrorKind::InvalidData, "Taille de QK-norm invalide"));
+                return Err(Error::new(ErrorKind::InvalidData, "Invalid QK-norm size"));
             }
         }
 
@@ -254,7 +254,7 @@ impl<'a> QKV<'a> {
         let embedding_length = hidden_state.len();
 
         if embedding_length == 0 {
-            return Err(Error::new(ErrorKind::InvalidInput, "hidden_state est vide"));
+            return Err(Error::new(ErrorKind::InvalidInput, "hidden_state is empty"));
         }
 
         let mut q = self.q.dot(
@@ -315,7 +315,7 @@ impl<'a> QKV<'a> {
             _ => {
                 return Err(Error::new(
                     ErrorKind::Unsupported,
-                    format!("Architecture RoPE non prise en charge : {arch}"),
+                    format!("Unsupported RoPE architecture: {arch}"),
                 ));
             }
         };
@@ -329,7 +329,7 @@ impl<'a> QKV<'a> {
         if dims > self.head_dim || dims % 2 != 0 {
             return Err(Error::new(
                 ErrorKind::InvalidData,
-                "rope.dimension_count doit être paire et ne pas dépasser head_dim",
+                "rope.dimension_count must be even and not exceed head_dim",
             ));
         }
 
@@ -342,13 +342,13 @@ impl<'a> QKV<'a> {
             "linear" => config.rope.scaling_factor.ok_or_else(|| {
                 Error::new(
                     ErrorKind::InvalidData,
-                    "rope.scaling_factor absent pour un scaling linéaire",
+                    "rope.scaling_factor missing for linear scaling",
                 )
             })?,
             other => {
                 return Err(Error::new(
                     ErrorKind::Unsupported,
-                    format!("Type de scaling RoPE non pris en charge : {other}"),
+                    format!("Unsupported RoPE scaling type: {other}"),
                 ));
             }
         };
@@ -356,7 +356,7 @@ impl<'a> QKV<'a> {
         if rope_scale <= 0.0 || !rope_scale.is_finite() {
             return Err(Error::new(
                 ErrorKind::InvalidData,
-                "rope_scale doit être positif et fini",
+                "rope_scale must be positive and finite",
             ));
         }
 
@@ -401,21 +401,21 @@ fn apply_rope_gpu(input: &CudaSlice<f32>,
     if head_dim == 0 || input.len() % head_dim != 0 {
         return Err(Error::new(
             ErrorKind::InvalidData,
-            "Taille de Q/K incompatible avec head_dim",
+            "Q/K size incompatible with head_dim",
         ));
     }
 
     if dims > head_dim || dims % 2 != 0 {
-        return Err(Error::new(ErrorKind::InvalidData, "Dimensions RoPE invalides"));
+        return Err(Error::new(ErrorKind::InvalidData, "Invalid RoPE dimensions"));
     }
 
-    let n = check_i32(input.len(), "Taille de RoPE")?;
+    let n = check_i32(input.len(), "RoPE size")?;
     let head_dim_i = check_i32(head_dim, "head_dim")?;
     let dims_i = check_i32(dims, "dims")?;
     let neox_i: i32 = if neox { 1 } else { 0 };
 
     let mut output = unsafe { stream.alloc::<f32>(input.len()) }
-        .map_err(|e| Error::other(format!("Allocation RoPE échouée : {e}")))?;
+        .map_err(|e| Error::other(format!("RoPE allocation failed: {e}")))?;
 
     // Sans facteurs le kernel ne lit jamais ce pointeur : on évite une allocation par appel.
     let factors_gpu = match factors {
@@ -441,7 +441,7 @@ fn apply_rope_gpu(input: &CudaSlice<f32>,
     builder.arg(&use_factors);
 
     unsafe { builder.launch(cfg) }
-        .map_err(|e| Error::other(format!("Échec du kernel RoPE : {e}")))?;
+        .map_err(|e| Error::other(format!("RoPE kernel failed: {e}")))?;
 
     Ok(output)
 }
@@ -460,27 +460,27 @@ pub fn append_kv_cache_gpu(
 ) -> io::Result<()> {
     let kv_size = head_count_kv
         .checked_mul(head_dim)
-        .ok_or_else(|| Error::new(ErrorKind::InvalidInput, "Taille K/V invalide"))?;
+        .ok_or_else(|| Error::new(ErrorKind::InvalidInput, "Invalid K/V size"))?;
 
     if kv_size == 0 || k.len() != kv_size || v.len() != kv_size {
         return Err(Error::new(
             ErrorKind::InvalidData,
-            "Les dimensions du token K/V sont incorrectes",
+            "Incorrect K/V token dimensions",
         ));
     }
 
     let start = position
         .checked_mul(kv_size)
-        .ok_or_else(|| Error::new(ErrorKind::InvalidInput, "Position du cache invalide"))?;
+        .ok_or_else(|| Error::new(ErrorKind::InvalidInput, "Invalid cache position"))?;
 
     let end = start
         .checked_add(kv_size)
-        .ok_or_else(|| Error::new(ErrorKind::InvalidInput, "Fin du cache invalide"))?;
+        .ok_or_else(|| Error::new(ErrorKind::InvalidInput, "Invalid cache end"))?;
 
     if end > k_cache.len() || end > v_cache.len() {
         return Err(Error::new(
             ErrorKind::InvalidInput,
-            "Capacité insuffisante du cache K/V GPU",
+            "Insufficient GPU K/V cache capacity",
         ));
     }
 
@@ -497,7 +497,7 @@ pub fn append_kv_cache_gpu(
     builder.arg(pos_gpu);
 
     unsafe { builder.launch(cfg) }
-        .map_err(|e| Error::other(format!("Échec du kernel cache K/V : {e}")))?;
+        .map_err(|e| Error::other(format!("K/V cache kernel failed: {e}")))?;
 
     Ok(())
 }
@@ -522,40 +522,40 @@ pub fn attention_gpu(
     {
         return Err(Error::new(
             ErrorKind::InvalidInput,
-            "Dimensions d'attention nulles",
+            "Zero attention dimensions",
         ));
     }
 
     if head_count % head_count_kv != 0 {
         return Err(Error::new(
             ErrorKind::InvalidData,
-            "head_count doit être divisible par head_count_kv",
+            "head_count must be divisible by head_count_kv",
         ));
     }
 
     let q_size = head_count
         .checked_mul(head_dim)
-        .ok_or_else(|| Error::new(ErrorKind::InvalidData, "Taille de Q invalide"))?;
+        .ok_or_else(|| Error::new(ErrorKind::InvalidData, "Invalid Q size"))?;
 
     let kv_size = head_count_kv
         .checked_mul(head_dim)
-        .ok_or_else(|| Error::new(ErrorKind::InvalidData, "Taille K/V invalide"))?;
+        .ok_or_else(|| Error::new(ErrorKind::InvalidData, "Invalid K/V size"))?;
 
     let cache_size = sequence_length
         .checked_mul(kv_size)
-        .ok_or_else(|| Error::new(ErrorKind::InvalidData, "Taille du cache invalide"))?;
+        .ok_or_else(|| Error::new(ErrorKind::InvalidData, "Invalid cache size"))?;
 
     if q.len() != q_size {
         return Err(Error::new(
             ErrorKind::InvalidData,
-            "La taille de Q ne correspond pas aux dimensions d'attention",
+            "Q size does not match attention dimensions",
         ));
     }
 
     if k_cache.len() < cache_size || v_cache.len() < cache_size {
         return Err(Error::new(
             ErrorKind::InvalidData,
-            "Le cache GPU est trop petit pour la séquence demandée",
+            "GPU cache too small for the requested sequence",
         ));
     }
 
@@ -564,7 +564,7 @@ pub fn attention_gpu(
     if sequence_length > max_seq {
         return Err(Error::new(
             ErrorKind::InvalidData,
-            "Le tampon de scores est trop petit pour la séquence demandée",
+            "Score buffer too small for the requested sequence",
         ));
     }
 
@@ -576,7 +576,7 @@ pub fn attention_gpu(
 
     let mut output = stream
         .alloc_zeros::<f32>(q_size)
-        .map_err(|e| Error::other(format!("Allocation attention échouée : {e}")))?;
+        .map_err(|e| Error::other(format!("Attention allocation failed: {e}")))?;
 
 
     let cfg = LaunchConfig {
@@ -598,7 +598,7 @@ pub fn attention_gpu(
     builder.arg(&max_seq_i);
 
     unsafe { builder.launch(cfg) }
-        .map_err(|e| Error::other(format!("Échec du kernel attention : {e}")))?;
+        .map_err(|e| Error::other(format!("Attention kernel failed: {e}")))?;
 
     Ok(output)
 }
@@ -615,12 +615,12 @@ pub fn weight_output_gpu(
     let name = format!("blk.{layer}.attn_output.weight");
 
     let weight = tensors.get(&name)
-        .map_err(|e| Error::other(format!("Poids introuvables : {name} : {e}")))?;
+        .map_err(|e| Error::other(format!("Weights not found: {name}: {e}")))?;
 
     if attention_output.is_empty() {
         return Err(Error::new(
             ErrorKind::InvalidInput,
-            "La sortie d'attention est vide",
+            "Attention output is empty",
         ));
     }
 
@@ -629,7 +629,7 @@ pub fn weight_output_gpu(
     if rows == 0 || rows * attention_output.len() != weight.len() {
         return Err(Error::new(
             ErrorKind::InvalidData,
-            "Dimensions de attn_output.weight incompatibles",
+            "Incompatible attn_output.weight dimensions",
         ));
     }
 

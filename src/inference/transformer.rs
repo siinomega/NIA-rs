@@ -37,13 +37,13 @@ impl<'a> TransformerLayer<'a> {
         let ffn_norm = tensors.get(&format!("blk.{layer}.ffn_norm.weight"))?;
 
         if config.embedding_length == 0 || qkv.head_count == 0 || qkv.head_count_kv == 0 || qkv.head_dim == 0 {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, "Dimensions Transformer invalides"));
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "Invalid Transformer dimensions"));
         }
 
         let cache_capacity = config.context_length.checked_mul(qkv.head_count_kv).and_then(|n| n.checked_mul(qkv.head_dim))
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "Dimensions KV cache invalides"))?;
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "Invalid KV cache dimensions"))?;
         let scores_capacity = config.context_length.checked_mul(qkv.head_count)
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "Dimensions scores invalides"))?;
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "Invalid score dimensions"))?;
 
         let k_cache = stream.alloc_zeros::<f32>(cache_capacity).map_err(io::Error::other)?;
         let v_cache = stream.alloc_zeros::<f32>(cache_capacity).map_err(io::Error::other)?;
@@ -69,11 +69,11 @@ impl<'a> TransformerLayer<'a> {
         let embedding_length = x.len();
 
         if embedding_length == 0 || self.wo.len() % embedding_length != 0 {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "Dimension d'entrée invalide"));
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "Invalid input dimension"));
         }
 
         if pos != self.cache_len {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "Position incohérente avec le KV cache"));
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "Position inconsistent with the KV cache"));
         }
 
         let y = rms_norm(config, stream, x, self.attn_norm, self.ops)?;

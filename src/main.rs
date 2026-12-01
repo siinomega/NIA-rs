@@ -189,7 +189,7 @@ fn forward_token(config: &ModelConfig, embedding: &Embedding, layers: &mut [Tran
                 return Ok(());
             }
             Err(e) => {
-                eprintln!("{}", format!("[CUDA Graph indisponible, exécution normale : {e:?}]").yellow());
+                eprintln!("{}", format!("[CUDA Graph unavailable, running normally: {e:?}]").yellow());
                 state.graph_failed = true;
                 for layer in layers.iter_mut() {
                     layer.cache_len = pos;
@@ -253,11 +253,11 @@ fn run_model(config: &mut ModelConfig, parser: &mut ParseGGUF, max_ctx: usize, s
             Some(GgufValue::U32(id)) => stop_ids.push(id),
             Some(GgufValue::U64(id)) => {
                 stop_ids.push(u32::try_from(id).map_err(|_| {
-                    io::Error::new(io::ErrorKind::InvalidData, "Token ID invalide")
+                    io::Error::new(io::ErrorKind::InvalidData, "Invalid token ID")
                 })?);
             }
             None => {}
-            _ => return Err(io::Error::new(io::ErrorKind::InvalidData, "Type de token spécial invalide")),
+            _ => return Err(io::Error::new(io::ErrorKind::InvalidData, "Invalid special token type")),
         }
     }
 
@@ -271,7 +271,7 @@ fn run_model(config: &mut ModelConfig, parser: &mut ParseGGUF, max_ctx: usize, s
 
         if first && tokenizer.add_bos {
             let bos = tokenizer.bos_id.ok_or_else(|| {
-                io::Error::new(io::ErrorKind::InvalidData, "BOS introuvable")
+                io::Error::new(io::ErrorKind::InvalidData, "BOS not found")
             })?;
 
             if ids.first().copied() != Some(bos) {
@@ -314,7 +314,7 @@ fn run_model(config: &mut ModelConfig, parser: &mut ParseGGUF, max_ctx: usize, s
         let mut tokens = encode(input, pos == 0, &prev_answer)?;
 
         if pos > 0 && pos + tokens.len() >= context_length {
-            eprintln!("{}", "[contexte plein : nouvelle conversation]".yellow());
+            eprintln!("{}", "[context full: new conversation]".yellow());
             pos = 0;
             previous_tokens.clear();
             tokens = encode(input, true, "")?;
@@ -325,7 +325,7 @@ fn run_model(config: &mut ModelConfig, parser: &mut ParseGGUF, max_ctx: usize, s
         }
 
         if tokens.len() >= context_length {
-            eprintln!("{}", "Prompt trop long ou contexte insuffisant".red());
+            eprintln!("{}", "Prompt too long or insufficient context".red());
             continue;
         }
 
@@ -402,7 +402,7 @@ fn run_model(config: &mut ModelConfig, parser: &mut ParseGGUF, max_ctx: usize, s
         }
 
         if !stopped {
-            print!("{}", format!("\n[réponse tronquée : limite {context_length} atteinte]").purple());
+            print!("{}", format!("\n[response truncated: limit {context_length} reached]").purple());
         }
 
         println!();

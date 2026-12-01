@@ -22,7 +22,7 @@ impl<'a> LMHead<'a> {
         let embedding_length = final_output.len();
 
         if embedding_length == 0 || self.weights.len() % embedding_length != 0 {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "Dimensions LM Head incompatibles"));
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "Incompatible LM Head dimensions"));
         }
 
         let vocab_size = self.weights.len() / embedding_length;

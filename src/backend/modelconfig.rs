@@ -53,7 +53,7 @@ impl ModelConfig {
             Some(GgufValue::String(v)) => v.to_string(),
             _ => return Err(Error::new(
                 io::ErrorKind::InvalidData,
-                "ERREUR1",
+                "Error fetching general.name",
             )),
         };
 
@@ -61,7 +61,7 @@ impl ModelConfig {
             Some(GgufValue::String(v)) => v.to_string(),
             _ => return Err(Error::new(
                 io::ErrorKind::InvalidData,
-                "ERREUR2",
+                "Error fetching general.architecture",
             )),
         };
 
@@ -73,7 +73,7 @@ impl ModelConfig {
             Some(GgufValue::U64(v)) => usize::try_from(v).map_err(|_| {
                 Error::new(
                     io::ErrorKind::InvalidData,
-                    "vocab_size dépasse la capacité de usize",
+                    "vocab_size exceeds usize capacity",
                 )
             })?,
             _ => match get_metadata_val(parser, "tokenizer.ggml.tokens") {
@@ -81,7 +81,7 @@ impl ModelConfig {
                 _ => {
                     return Err(Error::new(
                         io::ErrorKind::InvalidData,
-                        "Impossible de déterminer vocab_size",
+                        "Unable to determine vocab_size",
                     ));
                 }
             },
@@ -96,7 +96,7 @@ impl ModelConfig {
             Some(GgufValue::U64(v)) => v as usize,
             _ => return Err(Error::new(
                 io::ErrorKind::InvalidData,
-                "ERREUR4",
+                "Error fetching context_length",
             )),
         };
         let embedding_length_name = format!("{}.embedding_length", &arch);
@@ -107,7 +107,7 @@ impl ModelConfig {
             Some(GgufValue::U64(v)) => v as usize,
             _ => return Err(Error::new(
                 io::ErrorKind::InvalidData,
-                "ERREUR5",
+                "Error fetching embedding_length",
             )),
         };
         let feed_forward_length = format!("{}.feed_forward_length", &arch);
@@ -118,7 +118,7 @@ impl ModelConfig {
             Some(GgufValue::U64(v)) => v as usize,
             _ => return Err(Error::new(
                 io::ErrorKind::InvalidData,
-                "ERREUR6",
+                "Error fetching feed_forward_length",
             )),
         };
         let block_count_name = format!("{}.block_count", &arch);
@@ -129,7 +129,7 @@ impl ModelConfig {
             Some(GgufValue::U64(v)) => v as usize,
             _ => return Err(Error::new(
                 io::ErrorKind::InvalidData,
-                "ERREUR7",
+                "Error fetching block_count",
             )),
         };
 
@@ -164,7 +164,7 @@ impl AttentionConfig {
             Some(GgufValue::U64(v)) => v as usize,
             _ => return Err(Error::new(
                 io::ErrorKind::InvalidData,
-                "ERREUR8",
+                "Error fetching attention.head_count",
             )),
         };
         let head_count_kv_name = format!("{}.attention.head_count_kv", &arch);
@@ -175,7 +175,7 @@ impl AttentionConfig {
             Some(GgufValue::U64(v)) => v as usize,
             _ => return Err(Error::new(
                 io::ErrorKind::InvalidData,
-                "ERREUR9",
+                "Error fetching attention.head_count_kv",
             )),
         };
 
@@ -189,7 +189,7 @@ impl AttentionConfig {
             Some(GgufValue::U64(v)) => usize::try_from(v).map_err(|_| {
                 Error::new(
                     io::ErrorKind::InvalidData,
-                    "key_length dépasse la capacité de usize",
+                    "key_length exceeds usize capacity",
                 )
             })?,
             _ => {
@@ -203,13 +203,13 @@ impl AttentionConfig {
                     Some(GgufValue::U64(v)) => usize::try_from(v).map_err(|_| {
                         Error::new(
                             io::ErrorKind::InvalidData,
-                            "head_count dépasse la capacité de usize",
+                            "head_count exceeds usize capacity",
                         )
                     })?,
                     _ => {
                         return Err(Error::new(
                             io::ErrorKind::InvalidData,
-                            "Impossible de déterminer head_count",
+                            "Unable to determine head_count",
                         ));
                     }
                 };
@@ -221,13 +221,13 @@ impl AttentionConfig {
                     Some(GgufValue::U64(v)) => usize::try_from(v).map_err(|_| {
                         Error::new(
                             io::ErrorKind::InvalidData,
-                            "embedding_length dépasse la capacité de usize",
+                            "embedding_length exceeds usize capacity",
                         )
                     })?,
                     _ => {
                         return Err(Error::new(
                             io::ErrorKind::InvalidData,
-                            "Impossible de déterminer embedding_length",
+                            "Unable to determine embedding_length",
                         ));
                     }
                 };
@@ -235,7 +235,7 @@ impl AttentionConfig {
                 if head_count == 0 || embedding_length % head_count != 0 {
                     return Err(Error::new(
                         io::ErrorKind::InvalidData,
-                        "Dimensions incompatibles pour calculer key_length",
+                        "Incompatible dimensions computing key_length",
                     ));
                 }
 
@@ -253,7 +253,7 @@ impl AttentionConfig {
             Some(GgufValue::U64(v)) => usize::try_from(v).map_err(|_| {
                 Error::new(
                     io::ErrorKind::InvalidData,
-                    "value_length dépasse la capacité de usize",
+                    "value_length exceeds usize capacity",
                 )
             })?,
             _ => key_length,
@@ -287,7 +287,7 @@ impl NormConfig {
             Some(GgufValue::F64(v)) => v as f32,
             _ => return Err(Error::new(
                 io::ErrorKind::InvalidData,
-                "ERREURXXX",
+                "Error fetching attention.layer_norm_rms_epsilon",
             )),
         };
         Ok(NormConfig {
@@ -307,7 +307,7 @@ impl RopeConfig {
             Some(GgufValue::U64(v)) => usize::try_from(v).map_err(|_| {
                 Error::new(
                     io::ErrorKind::InvalidData,
-                    "rope.dimension_count dépasse la capacité de usize",
+                    "rope.dimension_count exceeds usize capacity",
                 )
             })?,
             _ => 0,
@@ -319,7 +319,7 @@ impl RopeConfig {
             Some(GgufValue::F64(v)) => v as f32,
             _ => return Err(Error::new(
                 io::ErrorKind::InvalidData,
-                "ERREURVV",
+                "Error fetching rope.freq_base",
             )),
         };
 

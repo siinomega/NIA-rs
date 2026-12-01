@@ -18,7 +18,7 @@ impl ChatTemplate {
         let source = match parser.get("tokenizer.chat_template") {
             None => return Ok(None),
             Some(GgufValue::String(s)) => s,
-            _ => return Err(invalid("tokenizer.chat_template doit être une chaîne")),
+            _ => return Err(invalid("tokenizer.chat_template must be a string")),
         };
 
         let kind = detect_template(source)?;
@@ -26,8 +26,8 @@ impl ChatTemplate {
             None => String::new(),
             Some(GgufValue::U32(id)) => lookup_token(parser, *id as usize)?,
             Some(GgufValue::U64(id)) => lookup_token(parser, usize::try_from(*id)
-                .map_err(|_| invalid("BOS hors limites"))?)?,
-            _ => return Err(invalid("BOS ID invalide")),
+                .map_err(|_| invalid("BOS out of bounds"))?)?,
+            _ => return Err(invalid("Invalid BOS ID")),
         };
         Ok(Some(Self { kind, bos }))
     }
@@ -62,11 +62,11 @@ impl ChatTemplate {
 fn lookup_token(parser: &ParseGGUF, id: usize) -> io::Result<String> {
     let tokens = match parser.get("tokenizer.ggml.tokens") {
         Some(GgufValue::Array(tokens)) => tokens,
-        _ => return Err(invalid("tokenizer.ggml.tokens introuvable")),
+        _ => return Err(invalid("tokenizer.ggml.tokens not found")),
     };
     match tokens.get(id) {
         Some(GgufValue::String(s)) => Ok(s.clone()),
-        _ => Err(invalid("BOS ID absent du vocabulaire")),
+        _ => Err(invalid("BOS ID missing from vocabulary")),
     }
 }
 
@@ -95,7 +95,7 @@ fn detect_template(source: &str) -> io::Result<TemplateKind> {
 
     Err(io::Error::new(
         io::ErrorKind::Unsupported,
-        "Template Jinja GGUF non pris en charge par ce moteur std-only",
+        "GGUF Jinja template not supported by this std-only engine",
     ))
 }
 
@@ -116,28 +116,28 @@ mod tests {
     #[test]
     fn renders_llama() {
         let chat = ChatTemplate { kind: TemplateKind::Llama3, bos: "<|begin_of_text|>".into() };
-        assert_eq!(chat.render_user("salut", true, "").unwrap(),
-                   "<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\nsalut<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n");
-        assert_eq!(chat.render_user("salut", false, "").unwrap(),
-                   "<|eot_id|><|start_header_id|>user<|end_header_id|>\n\nsalut<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n");
+        assert_eq!(chat.render_user("hi", true, "").unwrap(),
+                   "<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\nhi<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n");
+        assert_eq!(chat.render_user("hi", false, "").unwrap(),
+                   "<|eot_id|><|start_header_id|>user<|end_header_id|>\n\nhi<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n");
     }
 
     #[test]
     fn renders_qwen() {
         let chat = ChatTemplate { kind: TemplateKind::Qwen2, bos: String::new() };
-        let rendered = chat.render_user("salut", true, "").unwrap();
-        assert!(rendered.ends_with("<|im_start|>user\nsalut<|im_end|>\n<|im_start|>assistant\n"));
-        assert_eq!(chat.render_user("salut", false, "").unwrap(),
-                   "<|im_end|>\n<|im_start|>user\nsalut<|im_end|>\n<|im_start|>assistant\n");
+        let rendered = chat.render_user("hi", true, "").unwrap();
+        assert!(rendered.ends_with("<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n"));
+        assert_eq!(chat.render_user("hi", false, "").unwrap(),
+                   "<|im_end|>\n<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n");
     }
 
     #[test]
     fn renders_qwen3() {
         assert_eq!(detect_template("<|im_start|><|im_end|><think>").unwrap(), TemplateKind::Qwen3);
         let chat = ChatTemplate { kind: TemplateKind::Qwen3, bos: String::new() };
-        assert_eq!(chat.render_user("salut", true, "").unwrap(),
-                   "<|im_start|>user\nsalut<|im_end|>\n<|im_start|>assistant\n");
-        assert_eq!(chat.render_user("ça va", false, "Salut !").unwrap(),
-                   "Salut !<|im_end|>\n<|im_start|>user\nça va<|im_end|>\n<|im_start|>assistant\n");
+        assert_eq!(chat.render_user("hi", true, "").unwrap(),
+                   "<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n");
+        assert_eq!(chat.render_user("how are you", false, "Hi!").unwrap(),
+                   "Hi!<|im_end|>\n<|im_start|>user\nhow are you<|im_end|>\n<|im_start|>assistant\n");
     }
 }

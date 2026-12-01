@@ -62,45 +62,45 @@ pub struct Kernels {
 impl Kernels {
     pub fn load(context: &Arc<CudaContext>) -> io::Result<Self> {
         let ptx = compile_ptx(CUDA_SOURCE)
-            .map_err(|e| Error::other(format!("Compilation CUDA échouée : {e}")))?;
+            .map_err(|e| Error::other(format!("CUDA compilation failed: {e}")))?;
 
         let gemv_source = include_str!("kernels/gemv.cu");
         let norm_source = include_str!("kernels/norm.cu");
 
         let ptx_gemv = compile_ptx(gemv_source)
-            .map_err(|e| Error::other(format!("Compilation de gemv.cu échouée : {e}")))?;
+            .map_err(|e| Error::other(format!("gemv.cu compilation failed: {e}")))?;
 
         let ptx_norm = compile_ptx(norm_source)
-            .map_err(|e| Error::other(format!("Compilation de norm.cu échouée : {e}")))?;
+            .map_err(|e| Error::other(format!("norm.cu compilation failed: {e}")))?;
 
         let module = context
             .load_module(ptx)
-            .map_err(|e| Error::other(format!("Chargement du module CUDA échoué : {e}")))?;
+            .map_err(|e| Error::other(format!("Failed to load CUDA module: {e}")))?;
 
         let gemv_module = context
             .load_module(ptx_gemv)
-            .map_err(|e| Error::other(format!("Chargement de gemv.cu échoué : {e}")))?;
+            .map_err(|e| Error::other(format!("Failed to load gemv.cu: {e}")))?;
 
         let norm_module = context
             .load_module(ptx_norm)
-            .map_err(|e| Error::other(format!("Chargement de norm.cu échoué : {e}")))?;
+            .map_err(|e| Error::other(format!("Failed to load norm.cu: {e}")))?;
 
         let load = |name: &str| {
             module
                 .load_function(name)
-                .map_err(|e| Error::other(format!("Kernel {name} introuvable : {e}")))
+                .map_err(|e| Error::other(format!("Kernel {name} not found: {e}")))
         };
 
         let load_gemv = |name: &str| {
             gemv_module
                 .load_function(name)
-                .map_err(|e| Error::other(format!("Kernel {name} introuvable : {e}")))
+                .map_err(|e| Error::other(format!("Kernel {name} not found: {e}")))
         };
 
         let load_norm = |name: &str| {
             norm_module
                 .load_function(name)
-                .map_err(|e| Error::other(format!("Kernel {name} introuvable : {e}")))
+                .map_err(|e| Error::other(format!("Kernel {name} not found: {e}")))
         };
 
         Ok(Self {
@@ -119,7 +119,7 @@ impl Kernels {
 
 fn check_i32(value: usize, name: &str) -> io::Result<i32> {
     i32::try_from(value).map_err(|_| {
-        Error::new(ErrorKind::InvalidInput, format!("{name} dépasse la limite i32"))
+        Error::new(ErrorKind::InvalidInput, format!("{name} exceeds the i32 limit"))
     })
 }
 
@@ -128,7 +128,7 @@ fn grid(threads: usize) -> io::Result<LaunchConfig> {
     let blocks = u32::try_from(blocks)
         .ok()
         .filter(|&b| b > 0)
-        .ok_or_else(|| Error::new(ErrorKind::InvalidInput, "Taille de kernel invalide"))?;
+        .ok_or_else(|| Error::new(ErrorKind::InvalidInput, "Invalid kernel size"))?;
 
     Ok(LaunchConfig {
         grid_dim: (blocks, 1, 1),
@@ -140,7 +140,7 @@ fn grid(threads: usize) -> io::Result<LaunchConfig> {
 
 pub fn gemv_q8_0(qs: &CudaSlice<u8>, d: &CudaSlice<u16>, x: &CudaSlice<f32>, rows: usize, cols: usize, stream: &Arc<CudaStream>, kernels: &Kernels) -> io::Result<CudaSlice<f32>> {
     if cols % 32 != 0 || qs.len() != rows * cols || d.len() != rows * (cols / 32) || x.len() != cols {
-        return Err(Error::new(ErrorKind::InvalidData, "Dimensions Q8_0 invalides"));
+        return Err(Error::new(ErrorKind::InvalidData, "Invalid Q8_0 dimensions"));
     }
 
     let rows_i = check_i32(rows, "rows")?;
@@ -158,14 +158,14 @@ pub fn gemv_q8_0(qs: &CudaSlice<u8>, d: &CudaSlice<u16>, x: &CudaSlice<f32>, row
     builder.arg(&cols_i);
 
     unsafe { builder.launch(cfg) }
-        .map_err(|e| Error::other(format!("Échec du kernel gemv Q8_0 : {e}")))?;
+        .map_err(|e| Error::other(format!("gemv Q8_0 kernel failed: {e}")))?;
 
     Ok(y)
 }
 
 pub fn gemv_f16(w: &CudaSlice<u16>, x: &CudaSlice<f32>, rows: usize, cols: usize, stream: &Arc<CudaStream>, kernels: &Kernels) -> io::Result<CudaSlice<f32>> {
     if w.len() != rows * cols || x.len() != cols {
-        return Err(Error::new(ErrorKind::InvalidData, "Dimensions F16 invalides"));
+        return Err(Error::new(ErrorKind::InvalidData, "Invalid F16 dimensions"));
     }
 
     let rows_i = check_i32(rows, "rows")?;
@@ -182,14 +182,14 @@ pub fn gemv_f16(w: &CudaSlice<u16>, x: &CudaSlice<f32>, rows: usize, cols: usize
     builder.arg(&cols_i);
 
     unsafe { builder.launch(cfg) }
-        .map_err(|e| Error::other(format!("Échec du kernel gemv F16 : {e}")))?;
+        .map_err(|e| Error::other(format!("gemv F16 kernel failed: {e}")))?;
 
     Ok(y)
 }
 
 pub fn gemv_k(func: &CudaFunction, block_bytes: usize, w: &CudaSlice<u8>, x: &CudaSlice<f32>, rows: usize, cols: usize, stream: &Arc<CudaStream>) -> io::Result<CudaSlice<f32>> {
     if cols % 256 != 0 || w.len() != rows * (cols / 256) * block_bytes || x.len() != cols {
-        return Err(Error::new(ErrorKind::InvalidData, "Dimensions K-quant invalides"));
+        return Err(Error::new(ErrorKind::InvalidData, "Invalid K-quant dimensions"));
     }
 
     let rows_i = check_i32(rows, "rows")?;
@@ -206,7 +206,7 @@ pub fn gemv_k(func: &CudaFunction, block_bytes: usize, w: &CudaSlice<u8>, x: &Cu
     builder.arg(&cols_i);
 
     unsafe { builder.launch(cfg) }
-        .map_err(|e| Error::other(format!("Échec du kernel gemv K-quant : {e}")))?;
+        .map_err(|e| Error::other(format!("gemv K-quant kernel failed: {e}")))?;
 
     Ok(y)
 }
@@ -216,11 +216,11 @@ pub fn rms_norm_gpu(x: &CudaSlice<f32>, weight: &CudaSlice<f32>, eps: f32, strea
     let dim = weight.len();
 
     if dim == 0 || x.is_empty() || x.len() % dim != 0 {
-        return Err(Error::new(ErrorKind::InvalidData, "Dimensions RMSNorm invalides"));
+        return Err(Error::new(ErrorKind::InvalidData, "Invalid RMSNorm dimensions"));
     }
 
     let groups = u32::try_from(x.len() / dim)
-        .map_err(|_| Error::new(ErrorKind::InvalidInput, "Trop de groupes RMSNorm"))?;
+        .map_err(|_| Error::new(ErrorKind::InvalidInput, "Too many RMSNorm groups"))?;
     let dim_i = check_i32(dim, "dim")?;
 
     let cfg = LaunchConfig {
@@ -239,17 +239,17 @@ pub fn rms_norm_gpu(x: &CudaSlice<f32>, weight: &CudaSlice<f32>, eps: f32, strea
     builder.arg(&eps);
 
     unsafe { builder.launch(cfg) }
-        .map_err(|e| Error::other(format!("Échec du kernel RMSNorm : {e}")))?;
+        .map_err(|e| Error::other(format!("RMSNorm kernel failed: {e}")))?;
 
     Ok(out)
 }
 
 pub fn silu_mul_gpu(gate: &mut CudaSlice<f32>, up: &CudaSlice<f32>, stream: &Arc<CudaStream>, kernels: &Kernels) -> io::Result<()> {
     if gate.len() != up.len() {
-        return Err(Error::new(ErrorKind::InvalidData, "Dimensions SiLU invalides"));
+        return Err(Error::new(ErrorKind::InvalidData, "Invalid SiLU dimensions"));
     }
 
-    let n = check_i32(gate.len(), "Taille SiLU")?;
+    let n = check_i32(gate.len(), "SiLU size")?;
     let cfg = grid(gate.len())?;
 
     let mut builder = stream.launch_builder(&kernels.silu_mul);
@@ -258,17 +258,17 @@ pub fn silu_mul_gpu(gate: &mut CudaSlice<f32>, up: &CudaSlice<f32>, stream: &Arc
     builder.arg(&n);
 
     unsafe { builder.launch(cfg) }
-        .map_err(|e| Error::other(format!("Échec du kernel SiLU : {e}")))?;
+        .map_err(|e| Error::other(format!("SiLU kernel failed: {e}")))?;
 
     Ok(())
 }
 
 pub fn add_gpu(x: &mut CudaSlice<f32>, y: &CudaSlice<f32>, stream: &Arc<CudaStream>, kernels: &Kernels) -> io::Result<()> {
     if x.len() != y.len() {
-        return Err(Error::new(ErrorKind::InvalidData, "Dimensions du résiduel invalides"));
+        return Err(Error::new(ErrorKind::InvalidData, "Invalid residual dimensions"));
     }
 
-    let n = check_i32(x.len(), "Taille du résiduel")?;
+    let n = check_i32(x.len(), "Residual size")?;
     let cfg = grid(x.len())?;
 
     let mut builder = stream.launch_builder(&kernels.add);
@@ -277,7 +277,7 @@ pub fn add_gpu(x: &mut CudaSlice<f32>, y: &CudaSlice<f32>, stream: &Arc<CudaStre
     builder.arg(&n);
 
     unsafe { builder.launch(cfg) }
-        .map_err(|e| Error::other(format!("Échec du kernel add : {e}")))?;
+        .map_err(|e| Error::other(format!("add kernel failed: {e}")))?;
 
     Ok(())
 }

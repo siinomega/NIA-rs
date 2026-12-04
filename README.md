@@ -1,3 +1,5 @@
+<h1 align="center">Inference Engine NIA-rs</h1>
+
 <p align="center">
   <img src="/images/cover.png" width="700" alt="NIA-rs vs llama.cpp">
 </p>

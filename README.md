@@ -1,4 +1,6 @@
-# NIA-rs
+<p align="center">
+  NIA-rs
+</p>
 
 **A GGUF inference engine written mostly from scratch, in Rust, with a CUDA backend.**
 

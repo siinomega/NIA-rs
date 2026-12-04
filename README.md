@@ -17,7 +17,7 @@ On an RTX 5070, NIA-rs generates text at **about 90 % of llama.cpp's speed** med
   <img src="images/03_hardware_ceiling.png" width="49%" alt="Generation speed: NIA-rs vs llama.cpp">
 </p>
 
-> **Status:** personal project, under active development. It works on the models listed below; it is not yet a drop-in replacement for llama.cpp. See [Limitations](#limitations).
+> **Status:** personal project, under active development. It works on the models listed below; it is not yet a drop-in replacement for llama.cpp (but I hope it will soon!). See [Limitations](#limitations).
 
 ---
 

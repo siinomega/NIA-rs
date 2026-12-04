@@ -1,8 +1,8 @@
-<p align="center">
-  <p1>NIA-rs</p1>
-</p>
+<h1 align="center">NIA-rs</h1>
 
-**A GGUF inference engine written mostly from scratch, in Rust, with a CUDA backend.**
+<p align="center">
+  <b>A GGUF inference engine written mostly from scratch, in Rust.</b>
+</p>
 
 <p align="center">
   <img src="/images/cover.jpg" width="700" alt="NIA-rs vs llama.cpp">
@@ -222,15 +222,3 @@ Ordered by expected impact on the benchmarks above:
 - [ ] Own BPE implementation, for even fewer dependencies.
 
 ---
-
-## Reports
-
-The engineering reports behind these numbers (profiling, kernel diagnosis, benchmark protocol) are in [`docs/`](docs/).
-
-## Acknowledgements
-
-[llama.cpp](https://github.com/ggml-org/llama.cpp) and the GGUF format by Georgi Gerganov and contributors: the reference NIA-rs is measured against.
-
-## License
-
-_To be defined._

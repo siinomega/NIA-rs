@@ -12,7 +12,10 @@ NIA-rs loads a GGUF model, runs it on an NVIDIA GPU and chats with it from your 
 
 On an RTX 5070, NIA-rs generates text at **about 90 % of llama.cpp's speed** median over 5 models for now ;)
 
-![NIA-rs reaches 90% of llama.cpp's generation speed](images/02_percent_of_llamacpp.png)
+<p align="center">
+  <img src="images/02_percent_of_llamacpp.png" width="49%" alt="NIA-rs reaches 90% of llama.cpp's speed">
+  <img src="images/03_hardware_ceiling.png" width="49%" alt="Generation speed: NIA-rs vs llama.cpp">
+</p>
 
 > **Status:** personal project, under active development. It works on the models listed below; it is not yet a drop-in replacement for llama.cpp. See [Limitations](#limitations).
 

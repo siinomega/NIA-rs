@@ -51,17 +51,13 @@ Generation speed against llama.cpp, same GPU, same prompt, greedy decoding. High
 
 Token generation is limited by memory bandwidth: each token requires reading all the weights once. Dividing the GPU's bandwidth by the bytes read per token gives a hardware ceiling that is the same for every engine. NIA-rs reaches **63 %** of it (median), llama.cpp **70 %**.
 
-![Share of the hardware ceiling reached](docs/charts/03_hardware_ceiling.png)
 
 NIA-rs on Llama 3.2 1B Q8_0 went from 69 to 311 tok/s in 16 days (coalesced GEMV kernels, native K-quants, then CUDA Graph).
 
-![Evolution of NIA-rs on Llama 3.2 1B Q8_0](docs/charts/04_evolution_llama32_1b_q8.png)
 
 ### Prompt processing is the weak spot
 
 NIA-rs still feeds the prompt **token by token**, while llama.cpp processes it in a single matrix pass. Prefill is **12 to 26 times slower**, which only matters for long prompts: a 2,000-token document takes roughly 4 to 20 s before the first word, against less than 0.2 s for llama.cpp. A batched prefill (GEMM) is the next big item on the [roadmap](#roadmap).
-
-![Prompt processing: NIA-rs vs llama.cpp](docs/charts/05_prefill.png)
 
 <details>
 <summary>Benchmark method</summary>

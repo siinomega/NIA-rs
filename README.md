@@ -189,15 +189,6 @@ prompt ──► tokenizer ──► embedding ──► [ decode step = 1 CUDA 
 
 ---
 
-## Limitations
-
-- **Prefill is sequential** (see [above](#prompt-processing-is-the-weak-spot)).
-- **Context shift is missing:** when the context is full, the conversation restarts from zero.
-- **The model must fit in VRAM.** There is no CPU/GPU layer offload yet.
-- **Limited coverage:** Llama 3.x and Qwen2.5 / Qwen3 are tested; other architectures and weight formats (Q5_K, Q4_0 on GPU, IQ quants…) are not supported yet.
-- **NVIDIA only.**
-
----
 
 ## Roadmap
 

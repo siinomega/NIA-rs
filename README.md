@@ -1,5 +1,5 @@
 <p align="center">
-  NIA-rs
+  <p1>NIA-rs</p1>
 </p>
 
 **A GGUF inference engine written mostly from scratch, in Rust, with a CUDA backend.**

@@ -96,14 +96,14 @@ The binary is `target/release/nia-rs` (`nia-rs.exe` on Windows).
 
 ```bash
 # Chat with a model
-nia-rs -m Llama-3.2-1B-Instruct-Q8_0.gguf
+./NIA-rs.exe -m Llama-3.2-1B-Instruct-Q8_0.gguf
 
 # Chat with custom sampling
-nia-rs -m model.gguf --temp 0.7 --top-k 40
+./NIA-rs.exe -m model.gguf --temp 0.7 --top-k 40
 
 # Inspect a model without running it
-nia-rs -m model.gguf --info
-nia-rs -m model.gguf --list-tensors
+./NIA-rs.exe -m model.gguf --info
+./NIA-rs.exe -m model.gguf --list-tensors
 ```
 
 ---
@@ -111,8 +111,8 @@ nia-rs -m model.gguf --list-tensors
 ## Usage
 
 ```
-nia-rs --model <FILE>
-nia-rs --model <FILE> [OPTIONS]
+./NIA-rs.exe --model <FILE>
+./NIA-rs.exe --model <FILE> [OPTIONS]
 ```
 
 With only `--model`, NIA-rs starts an interactive chat. The inspection options read the GGUF file and print what they find.
@@ -160,12 +160,12 @@ These settings combine: `--temp` controls how random the output is, and the thre
 ### Examples
 
 ```bash
-nia-rs -m model.gguf
-nia-rs -m model.gguf --list-tensors
-nia-rs -m model.gguf --tensor <TENSOR>
-nia-rs -m model.gguf --info
-nia-rs -m model.gguf --temp 0.7 --top-k 40
-nia-rs -m model.gguf --temp 0.8 --top-p 0.95 --min-p 0.05
+./NIA-rs.exe -m model.gguf
+./NIA-rs.exe -m model.gguf --list-tensors
+./NIA-rs.exe -m model.gguf --tensor <TENSOR>
+./NIA-rs.exe -m model.gguf --info
+./NIA-rs.exe -m model.gguf --temp 0.7 --top-k 40
+./NIA-rs.exe -m model.gguf --temp 0.8 --top-p 0.95 --min-p 0.05
 ```
 
 ---

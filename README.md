@@ -77,8 +77,8 @@ NIA-rs still feeds the prompt **token by token**, while llama.cpp processes it i
 ### Requirements
 
 - An NVIDIA GPU and a recent driver, with the CUDA Toolkit installed (NIA-rs compiles its kernels at runtime with NVRTC and uses cuBLAS).
-- [Rust](https://rustup.rs/) (stable).
-- A model in GGUF format (for example from [Hugging Face](https://huggingface.co/models?library=gguf)).
+- Rust
+- A model in GGUF format (pick any example from tested families on [Hugging Face](https://huggingface.co/models?library=gguf)).
 
 Developed and tested on Windows with an RTX 5070.
 

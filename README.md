@@ -32,21 +32,13 @@ On an RTX 5070, NIA-rs generates text at **about 90 % of llama.cpp's speed** med
 - **Sampling:** temperature, top-k, top-p, min-p, repetition penalty and seed.
 - **Few dependencies, by design.**
 
-### Tested models
-
-| Family | Model | Formats |
-|---|---|---|
-| Llama 3 | Llama 3.2 1B Instruct | F16, Q8_0, Q4_K_M |
-| Qwen2.5 | Qwen2.5 0.5B Instruct | Q8_0 |
-| Qwen3 | Qwen3 4B | Q8_0 |
-
 ---
 
 ## Performance
 
-Generation speed against llama.cpp, same GPU, same prompt, greedy decoding. Higher is better.
+![Evolution over the months](images/04_evolution_llama32_1b_q8.png)
 
-![Generation speed: NIA-rs vs llama.cpp](docs/charts/01_generation_speed.png)
+Generation speed against llama.cpp, same GPU, same prompt, greedy decoding. Higher is better.
 
 | Model | NIA-rs (tok/s) | llama.cpp (tok/s) | NIA-rs / llama.cpp |
 |---|---:|---:|---:|

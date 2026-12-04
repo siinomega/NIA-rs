@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="/images/cover.jpg" width="700" alt="NIA-rs vs llama.cpp">
+  <img src="/images/cover.png" width="700" alt="NIA-rs vs llama.cpp">
 </p>
 
 

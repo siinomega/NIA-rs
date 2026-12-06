@@ -8,7 +8,7 @@
   <b>NIA-rs is GGUF inference engine written mostly from scratch, in Rust!!</b>
 </p>
 
-NIA-rs loads a GGUF model, runs it on an NVIDIA GPU and chats with it from your terminal. The GGUF parser, the sampler, the chat templates and the CUDA kernels are written in-house; the goal is to understand every step between a `.gguf` file and the next token, while staying close to `llama.cpp` in speed.
+NIA-rs loads a GGUF model, runs it on an NVIDIA GPU and chats with it from your terminal. The GGUF parser, the sampler, the chat templates and the CUDA kernels are written in-house; the goal is to understand every step between a `.gguf` file and the next token, while staying close to `llama.cpp` in speed!
 
 On an RTX 5070, NIA-rs generates text at **about 90 % of llama.cpp's speed** median over 5 models for now ;)
 
